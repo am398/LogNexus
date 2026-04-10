@@ -10,15 +10,26 @@ use cli::Args;
 fn main() {
     let args = Args::parse();
 
+    // Handle Stdin/Pipe mode if no file is provided
+    if args.file.is_none() {
+        if let Err(err) = analyzer::process_stdin() {
+            eprintln!("{}: {}", "Pipe processing failed".red().bold(), err);
+            std::process::exit(1);
+        }
+        return;
+    }
+
+    let file_path = args.file.unwrap();
+
     if args.live {
-        if let Err(err) = analyzer::watch_log(&args.file) {
+        if let Err(err) = analyzer::watch_log(&file_path) {
             eprintln!("{}: {}", "Watcher failed".red().bold(), err);
             std::process::exit(1);
         }
         return;
     }
 
-    let errors = match analyzer::analyze_log(&args.file) {
+    let errors = match analyzer::analyze_log(&file_path) {
         Ok(e) => e,
         Err(err) => {
             eprintln!("{}: {}", "Error reading file".red().bold(), err);

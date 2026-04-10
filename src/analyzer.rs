@@ -40,9 +40,12 @@ pub fn analyze_log(file_path: &str) -> io::Result<Vec<LogEntry>> {
                 
                 // Simple "Automated Fix" Knowledge Base
                 entry.suggested_fix = match entry.message.to_lowercase() {
-                    m if m.contains("glue_layer.so") => Some("Check if 'lib32-rdkservices' is properly installed in the Yocto image.".to_string()),
+                    m if m.contains("glue_layer.so") => Some("Missing library! Check if 'lib32-rdkservices' is properly installed in your Yocto image.".to_string()),
                     m if m.contains("address already in use") => Some("Stop the conflicting process or change the dropbear port.".to_string()),
                     m if m.contains("assert") => Some("Possible race condition. Check multi-threading logic in the cited file.".to_string()),
+                    m if m.contains("av_acquire_failure") || m.contains("failed to acquire decoders") => Some("Hardware Resource Conflict: Another process is holding the VDISP/AOP resources.".to_string()),
+                    m if m.contains("anom_abend") || m.contains("sig=11") => Some("Segmentation Fault detected. Check for null pointers or memory corruption in the crashing component.".to_string()),
+                    m if m.contains("classcastexception") => Some("Java IMW Error: Incompatible data model types. Check the GlobalDataModelProcessor logic.".to_string()),
                     _ => None,
                 };
 
@@ -72,6 +75,21 @@ pub fn analyze_log(file_path: &str) -> io::Result<Vec<LogEntry>> {
 
     println!("✨ Analysis complete in {:?}.", analysis_start.elapsed());
     Ok(final_results)
+}
+
+pub fn process_stdin() -> io::Result<()> {
+    println!("{}", "🚀 Mode: Stdin Pipe (Listening for logs...)".green().bold());
+    let stdin = io::stdin();
+    let reader = stdin.lock();
+    
+    for (index, line_result) in reader.lines().enumerate() {
+        if let Ok(line) = line_result {
+            if let Some(entry) = parse_line(index + 1, &line) {
+                println!("{}", entry);
+            }
+        }
+    }
+    Ok(())
 }
 
 pub fn watch_log(file_path: &str) -> io::Result<()> {

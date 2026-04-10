@@ -5,7 +5,7 @@ use clap::Parser;
 pub struct Args {
     /// Path to the build log file
     #[arg(short, long)]
-    pub file: String,
+    pub file: Option<String>,
 
     /// Only show FATAL errors
     #[arg(long, default_value_t = false)]
